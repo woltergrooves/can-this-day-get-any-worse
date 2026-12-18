@@ -44,7 +44,7 @@ def wool_suit(size, rng):
     alb = col((24, 25, 30)) * (0.85 + 0.15 * twill + 0.1 * fibre)[..., None]
     pin = (np.abs(((xs / size * 24) % 1) - 0.5) < 0.012).astype(np.float32)  # faint pinstripe
     alb = lerp(alb, col((70, 70, 78)), pin * 0.35)
-    return alb, normalize(0.6 * twill + 0.4 * fibre), np.clip(0.75 + 0.1 * fibre, 0, 1), 0.0, 2.0
+    return alb, normalize(0.6 * twill + 0.4 * fibre), np.clip(0.7 + 0.08 * fibre, 0, 1), 0.0, 0.6
 
 
 def cotton_dark(size, rng):
@@ -87,9 +87,9 @@ def leather_black(size, rng):
 
 
 def hair_dark(size, rng):
-    strands = fbm(size, 256, 3, rng, aniso=(1, 64))
-    alb = lerp(col((14, 11, 9)), col((48, 38, 30)), strands)
-    return alb, strands, np.clip(0.55 + 0.2 * strands, 0, 1), 0.0, 1.0
+    strands = 0.6 * fbm(size, 512, 2, rng, aniso=(1, 128)) + 0.4 * fbm(size, 128, 3, rng, aniso=(1, 32))
+    alb = lerp(col((10, 8, 7)), col((40, 32, 26)), strands)
+    return alb, strands, np.clip(0.32 + 0.15 * strands, 0, 1), 0.0, 0.5
 
 
 def suit_front(size, rng):

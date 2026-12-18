@@ -25,13 +25,21 @@ pipeline/optimize.sh                                     # -> *.opt.glb  (house 
   New level builders should import it.
 - `textures/house_textures.py` (26 sets) and `textures/character_textures.py` (skin, fabrics,
   hair, suit chest decal). Fine-grained materials are generated at 512 px to keep the house small.
-- The man is built from the **MakeHuman hm08 CC0 base mesh**. Macro targets give a thin,
-  1.84 m tall man of about 40. He is skinned to the MPFB2 `mixamo` rig (52 `mixamorig:*` bones),
-  so Mixamo animations retarget directly. The rest pose is standing with arms down, and he faces
-  +Z in glTF. Source data comes from a sparse clone of `makehumancommunity/mpfb2` into `vendor/`
-  (gitignored). Clothing is generated from the base mesh's `helper-tights` proxy, because no
-  MakeHuman clothes assets are reachable headless. For a renderer-side stare, aim the
-  `mixamorig:Head` bone at the camera.
+- **The man** (`build_man.py`) is built from the MakeHuman hm08 CC0 base mesh plus CC0 macro,
+  measure and expression targets from a sparse clone of `makehumancommunity/mpfb2` into `vendor/`.
+  - Body: 1.95 m and thin. Upper arms, forearms and fingers are lengthened, so his fingertips hang
+    past mid-thigh. The neck is long and thin.
+  - Face: the head has its own material and a cylindrical UV. The face texture is baked per texel
+    with waxy pale skin, darkened eye sockets, painted brows and bloodless lips. The eyes are set
+    deeper, with near-black irises and a clear-coat "cornea".
+  - Hair: a slicked, side-parted shell with a feathered hairline.
+  - Clothes: separate garments (shirt, jacket, trousers or sweater) with real thickness. The suit
+    has geometry for the lapels, tie, knot, buttons and collar band, white cuffs, and pressed
+    trouser creases.
+  - Morph targets: `smile`, `smile_teeth`, `mouth_open_slight`, `eyes_wide`. They are on
+    `Man_Body` (only the `M_skin_face` primitive moves), `Man_Teeth` and `Man_Tongue`.
+  - Clips (hand-keyed): `idle_breathe` and `wave`. There is no walk cycle.
+  - Skeleton: `mixamorig:*` (52 bones), rest pose arms down, facing +Z.
 - In `house.json`, `spawns`, `characters` (anchor plus `yaw` for a +Z-facing model), `lights`
   (each with a `night` and `day` state), `environment` (night/dawn), `interactives`,
   `colliders` (AABBs), `nav.regions` / `nav.doorways`, `videoSurfaces` (`TV_Screen`) and
