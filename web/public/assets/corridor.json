@@ -1,0 +1,496 @@
+{
+  "version": 1,
+  "scene": "corridor",
+  "glb": "corridor.glb",
+  "glbOptimized": "corridor.opt.glb",
+  "units": "meters",
+  "coordinateSystem": "glTF / three.js: +Y up, corridor runs from z=0 towards z=-20",
+  "spawn": {
+    "node": "Spawn",
+    "position": [
+      0,
+      1.65,
+      -1.0
+    ],
+    "eyeHeight": 1.65,
+    "yaw": 0.0,
+    "lookAt": [
+      0,
+      1.6,
+      -10.0
+    ]
+  },
+  "bounds": {
+    "min": [
+      -1.5,
+      0,
+      -20.0
+    ],
+    "max": [
+      1.5,
+      3.0,
+      0
+    ]
+  },
+  "lights": [
+    {
+      "id": "lamp_01",
+      "node": "Lamp_01",
+      "tubeNode": "Lamp_01_Tubes",
+      "type": "fluorescent",
+      "position": [
+        0.0,
+        2.75,
+        -2.5
+      ],
+      "color": [
+        0.85,
+        0.95,
+        1.0
+      ],
+      "intensity": 6.0,
+      "range": 7.0,
+      "state": "steady",
+      "flicker": false,
+      "castShadow": true
+    },
+    {
+      "id": "lamp_02",
+      "node": "Lamp_02",
+      "tubeNode": "Lamp_02_Tubes",
+      "type": "fluorescent",
+      "position": [
+        0.0,
+        2.75,
+        -6.5
+      ],
+      "color": [
+        0.85,
+        0.95,
+        1.0
+      ],
+      "intensity": 4.0,
+      "range": 7.0,
+      "state": "flicker",
+      "flicker": true,
+      "castShadow": false
+    },
+    {
+      "id": "lamp_03",
+      "node": "Lamp_03",
+      "tubeNode": "Lamp_03_Tubes",
+      "type": "fluorescent",
+      "position": [
+        0.0,
+        2.75,
+        -10.5
+      ],
+      "color": [
+        0.85,
+        0.95,
+        1.0
+      ],
+      "intensity": 0.0,
+      "range": 7.0,
+      "state": "off",
+      "flicker": false,
+      "castShadow": false
+    },
+    {
+      "id": "lamp_04",
+      "node": "Lamp_04",
+      "tubeNode": "Lamp_04_Tubes",
+      "type": "fluorescent",
+      "position": [
+        0.05,
+        2.4143,
+        -14.6404
+      ],
+      "color": [
+        0.85,
+        0.95,
+        1.0
+      ],
+      "intensity": 4.0,
+      "range": 7.0,
+      "state": "broken_flicker",
+      "flicker": true,
+      "castShadow": true
+    },
+    {
+      "id": "lamp_05",
+      "node": "Lamp_05",
+      "tubeNode": "Lamp_05_Tubes",
+      "type": "fluorescent",
+      "position": [
+        0.0,
+        2.75,
+        -18.5
+      ],
+      "color": [
+        0.85,
+        0.95,
+        1.0
+      ],
+      "intensity": 0.0,
+      "range": 7.0,
+      "state": "off",
+      "flicker": false,
+      "castShadow": false
+    }
+  ],
+  "interactives": [
+    {
+      "node": "Door_01",
+      "type": "door",
+      "state": "closed",
+      "hinge": [
+        -1.6,
+        0.0,
+        -3.98
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "yawClosed": 1.5708,
+      "yawOpen": 3.2289,
+      "yaw": 1.5708,
+      "note": "node origin is the hinge; rotate node about +Y (glTF) to animate"
+    },
+    {
+      "node": "Door_02",
+      "type": "door",
+      "state": "half_open",
+      "hinge": [
+        1.6,
+        0.0,
+        -8.48
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "yawClosed": 1.5708,
+      "yawOpen": -0.0873,
+      "yaw": 0.9076,
+      "note": "node origin is the hinge; rotate node about +Y (glTF) to animate"
+    },
+    {
+      "node": "Door_04",
+      "type": "door",
+      "state": "closed",
+      "hinge": [
+        1.6,
+        0.0,
+        -15.98
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "yawClosed": 1.5708,
+      "yawOpen": -0.0873,
+      "yaw": 1.5708,
+      "note": "node origin is the hinge; rotate node about +Y (glTF) to animate"
+    },
+    {
+      "node": "Door_End",
+      "type": "door",
+      "state": "locked",
+      "hinge": [
+        -0.52,
+        0.0,
+        -19.965
+      ],
+      "axis": [
+        0,
+        1,
+        0
+      ],
+      "yawClosed": 0.0,
+      "yawOpen": 0.0,
+      "yaw": 0.0
+    }
+  ],
+  "colliders": [
+    {
+      "name": "wall_-1_0.0",
+      "min": [
+        -1.7,
+        0,
+        -3.95
+      ],
+      "max": [
+        -1.5,
+        3.0,
+        -0.0
+      ]
+    },
+    {
+      "name": "wall_-1_5.0",
+      "min": [
+        -1.7,
+        0,
+        -12.45
+      ],
+      "max": [
+        -1.5,
+        3.0,
+        -5.05
+      ]
+    },
+    {
+      "name": "wall_-1_13.6",
+      "min": [
+        -1.7,
+        0,
+        -20.0
+      ],
+      "max": [
+        -1.5,
+        3.0,
+        -13.55
+      ]
+    },
+    {
+      "name": "wall_1_0.0",
+      "min": [
+        1.5,
+        0,
+        -8.45
+      ],
+      "max": [
+        1.7,
+        3.0,
+        -0.0
+      ]
+    },
+    {
+      "name": "wall_1_9.6",
+      "min": [
+        1.5,
+        0,
+        -15.95
+      ],
+      "max": [
+        1.7,
+        3.0,
+        -9.55
+      ]
+    },
+    {
+      "name": "wall_1_17.1",
+      "min": [
+        1.5,
+        0,
+        -20.0
+      ],
+      "max": [
+        1.7,
+        3.0,
+        -17.05
+      ]
+    },
+    {
+      "name": "endwall_-0.1",
+      "min": [
+        -1.7,
+        0,
+        -0.0
+      ],
+      "max": [
+        1.7,
+        3.0,
+        0.2
+      ]
+    },
+    {
+      "name": "endwall_20.1",
+      "min": [
+        -1.7,
+        0,
+        -20.2
+      ],
+      "max": [
+        1.7,
+        3.0,
+        -20.0
+      ]
+    },
+    {
+      "name": "floor",
+      "min": [
+        -1.5,
+        -0.2,
+        -20.0
+      ],
+      "max": [
+        1.5,
+        0,
+        0
+      ]
+    },
+    {
+      "name": "Room_B_w0",
+      "min": [
+        1.7,
+        0,
+        -7.25
+      ],
+      "max": [
+        4.7,
+        3.0,
+        -7.15
+      ]
+    },
+    {
+      "name": "Room_B_w1",
+      "min": [
+        1.7,
+        0,
+        -10.85
+      ],
+      "max": [
+        4.7,
+        3.0,
+        -10.75
+      ]
+    },
+    {
+      "name": "Room_B_w2",
+      "min": [
+        4.7,
+        0,
+        -10.75
+      ],
+      "max": [
+        4.8,
+        3.0,
+        -7.25
+      ]
+    },
+    {
+      "name": "Room_B_floor",
+      "min": [
+        1.7,
+        -0.2,
+        -10.75
+      ],
+      "max": [
+        4.7,
+        0,
+        -7.25
+      ]
+    },
+    {
+      "name": "Room_C_w0",
+      "min": [
+        -4.7,
+        0,
+        -11.25
+      ],
+      "max": [
+        -1.7,
+        3.0,
+        -11.15
+      ]
+    },
+    {
+      "name": "Room_C_w1",
+      "min": [
+        -4.7,
+        0,
+        -14.85
+      ],
+      "max": [
+        -1.7,
+        3.0,
+        -14.75
+      ]
+    },
+    {
+      "name": "Room_C_w2",
+      "min": [
+        -4.8,
+        0,
+        -14.75
+      ],
+      "max": [
+        -4.7,
+        3.0,
+        -11.25
+      ]
+    },
+    {
+      "name": "Room_C_floor",
+      "min": [
+        -4.7,
+        -0.2,
+        -14.75
+      ],
+      "max": [
+        -1.7,
+        0,
+        -11.25
+      ]
+    },
+    {
+      "name": "Door_01",
+      "min": [
+        -1.65,
+        0,
+        -5.05
+      ],
+      "max": [
+        -1.55,
+        2.2,
+        -3.95
+      ]
+    },
+    {
+      "name": "Door_04",
+      "min": [
+        1.55,
+        0,
+        -17.05
+      ],
+      "max": [
+        1.65,
+        2.2,
+        -15.95
+      ]
+    },
+    {
+      "name": "gurney",
+      "min": [
+        -1.3,
+        0,
+        -8.35
+      ],
+      "max": [
+        -0.4,
+        1.0,
+        -6.25
+      ]
+    }
+  ],
+  "materials": {
+    "floor_tiles": "M_floor_tiles",
+    "wainscot_tiles": "M_wainscot_tiles",
+    "wall_paint": "M_wall_paint",
+    "concrete": "M_concrete",
+    "rusty_metal": "M_rusty_metal",
+    "old_wood": "M_old_wood",
+    "stained_fabric": "M_stained_fabric"
+  },
+  "notes": [
+    "Lamp_xx empties are light anchors (extras.light_anchor); tube meshes use M_tube_on (emissive) \u2013 modulate material.emissiveIntensity for flicker.",
+    "No punctual lights are exported; create them from 'lights'.",
+    "Door nodes have their origin on the hinge; animate rotation.y between yawClosed and yawOpen.",
+    "Colliders are axis-aligned boxes (world space) for walls, floor, closed doors and the gurney."
+  ]
+}

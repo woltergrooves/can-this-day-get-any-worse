@@ -1,0 +1,6 @@
+node_modules/
+textures/out/
+blender/*.blend
+blender/*.blend1
+__pycache__/
+vendor/

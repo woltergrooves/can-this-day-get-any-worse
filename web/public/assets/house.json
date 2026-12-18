@@ -1,0 +1,1856 @@
+{
+ "version": 1,
+ "scene": "house",
+ "glb": "house.glb",
+ "glbOptimized": "house.opt.glb",
+ "units": "meters",
+ "coordinateSystem": "glTF / three.js, +Y up. House front faces +Z (street), garden at -Z.",
+ "spawns": {
+  "sofa": {
+   "position": [
+    2.65,
+    1.12,
+    -6.45
+   ],
+   "lookAt": [
+    2.65,
+    0.97,
+    -3.36
+   ],
+   "yaw": -3.1416,
+   "pitch": -0.0485,
+   "seated": true,
+   "lookAwayTarget": [
+    3.25,
+    1.6,
+    -14.0
+   ],
+   "note": "TV ahead; turn ~180\u00b0 to see the garden"
+  },
+  "kitchen": {
+   "position": [
+    8.8,
+    1.62,
+    -6.9
+   ],
+   "lookAt": [
+    8.9,
+    1.0,
+    -8.4
+   ],
+   "yaw": -0.0666,
+   "pitch": -0.3912
+  },
+  "hallway_peephole": {
+   "position": [
+    6.0,
+    1.6,
+    -0.5
+   ],
+   "lookAt": [
+    6.0,
+    1.55,
+    -0.25
+   ],
+   "yaw": -3.1416,
+   "pitch": -0.1974,
+   "peephole": "Peephole"
+  },
+  "front_door_morning": {
+   "position": [
+    6.0,
+    1.62,
+    -0.9
+   ],
+   "lookAt": [
+    6.0,
+    0.1,
+    0.52
+   ],
+   "yaw": -3.1416,
+   "pitch": -0.8194,
+   "note": "front door must be opened; package at Package_Spot"
+  },
+  "car_seat": {
+   "position": [
+    9.43,
+    0.97,
+    3.72
+   ],
+   "lookAt": [
+    9.43,
+    0.67,
+    -1.28
+   ],
+   "yaw": -0.0,
+   "pitch": -0.0599,
+   "seated": true,
+   "node": "Car_DriverSeat"
+  }
+ },
+ "characters": {
+  "garden": {
+   "node": "Stalker_Garden",
+   "position": [
+    3.25,
+    -0.15,
+    -14.0
+   ],
+   "yaw": 0.0,
+   "character": "man_casual.glb"
+  },
+  "porch": {
+   "node": "Stalker_Porch",
+   "position": [
+    6.0,
+    0.0,
+    0.95
+   ],
+   "yaw": 3.1416,
+   "character": "man_suit.glb"
+  },
+  "back_door": {
+   "node": "Stalker_BackDoor",
+   "position": [
+    10.75,
+    -0.15,
+    -9.55
+   ],
+   "yaw": 0.0,
+   "character": "man_suit.glb"
+  },
+  "note": "characters face +Z in their own glb; set rotation.y = yaw"
+ },
+ "lights": [
+  {
+   "id": "living_pendant",
+   "emissiveNode": "Pendant_Living_Bulb",
+   "type": "point",
+   "position": [
+    2.65,
+    1.78,
+    -5.6
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 7,
+   "castShadow": true,
+   "night": {
+    "on": true,
+    "intensity": 25
+   },
+   "day": {
+    "on": false,
+    "intensity": 0
+   }
+  },
+  {
+   "id": "floor_lamp",
+   "emissiveNode": "FloorLamp_Bulb",
+   "type": "point",
+   "position": [
+    4.35,
+    1.5,
+    -7.35
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 5,
+   "castShadow": false,
+   "night": {
+    "on": true,
+    "intensity": 12
+   },
+   "day": {
+    "on": false,
+    "intensity": 0
+   }
+  },
+  {
+   "id": "tv_glow",
+   "emissiveNode": "TV_Screen",
+   "type": "rect_area",
+   "position": [
+    2.65,
+    0.97,
+    -3.6
+   ],
+   "color": [
+    0.6,
+    0.7,
+    1.0
+   ],
+   "range": 6,
+   "castShadow": false,
+   "night": {
+    "on": true,
+    "intensity": 6,
+    "width": 1.23,
+    "height": 0.71,
+    "driveFromVideo": true
+   },
+   "day": {
+    "on": false,
+    "intensity": 0
+   },
+   "facing": [
+    0,
+    0,
+    -1
+   ]
+  },
+  {
+   "id": "hall_ceiling",
+   "emissiveNode": "Light_Hall",
+   "type": "point",
+   "position": [
+    6.0,
+    2.5,
+    -2.0
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 5,
+   "castShadow": false,
+   "night": {
+    "on": false,
+    "intensity": 15
+   },
+   "day": {
+    "on": false,
+    "intensity": 0
+   },
+   "note": "off at start of night; player can switch on"
+  },
+  {
+   "id": "hall_back_ceiling",
+   "emissiveNode": "Light_Hall_Back",
+   "type": "point",
+   "position": [
+    6.0,
+    2.5,
+    -4.8
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 5,
+   "castShadow": false,
+   "night": {
+    "on": false,
+    "intensity": 15
+   },
+   "day": {
+    "on": false,
+    "intensity": 0
+   }
+  },
+  {
+   "id": "kitchen_ceiling",
+   "emissiveNode": "Light_Kitchen",
+   "type": "point",
+   "position": [
+    9.35,
+    2.5,
+    -5.8
+   ],
+   "color": [
+    0.9,
+    0.95,
+    1.0
+   ],
+   "range": 7,
+   "castShadow": true,
+   "night": {
+    "on": true,
+    "intensity": 22
+   },
+   "day": {
+    "on": false,
+    "intensity": 0
+   }
+  },
+  {
+   "id": "fridge",
+   "emissiveNode": "Fridge_Door",
+   "type": "point",
+   "position": [
+    7.4,
+    1.6,
+    -6.85
+   ],
+   "color": [
+    0.95,
+    0.97,
+    1.0
+   ],
+   "range": 2.5,
+   "castShadow": false,
+   "night": {
+    "on": false,
+    "intensity": 3,
+    "onlyWhenOpen": "Fridge_Door"
+   },
+   "day": {
+    "on": false,
+    "intensity": 0
+   }
+  },
+  {
+   "id": "porch",
+   "emissiveNode": "Porch_Light_Glass",
+   "type": "point",
+   "position": [
+    5.17,
+    1.85,
+    0.35
+   ],
+   "color": [
+    1.0,
+    0.78,
+    0.55
+   ],
+   "range": 6,
+   "castShadow": true,
+   "night": {
+    "on": true,
+    "intensity": 10
+   },
+   "day": {
+    "on": true,
+    "intensity": 6,
+    "note": "still on at dawn"
+   }
+  },
+  {
+   "id": "streetlight",
+   "emissiveNode": "Streetlight_Lamp",
+   "type": "spot",
+   "position": [
+    2.0,
+    5.75,
+    9.35
+   ],
+   "color": [
+    1.0,
+    0.68,
+    0.4
+   ],
+   "range": 20,
+   "castShadow": true,
+   "night": {
+    "on": true,
+    "intensity": 120,
+    "angle": 1.0,
+    "penumbra": 0.5
+   },
+   "day": {
+    "on": true,
+    "intensity": 80,
+    "angle": 1.0,
+    "penumbra": 0.5
+   },
+   "target": [
+    2.0,
+    0,
+    9.3
+   ]
+  }
+ ],
+ "environment": {
+  "night": {
+   "sky": [
+    0.004,
+    0.006,
+    0.012
+   ],
+   "moon": {
+    "direction": [
+     -0.3,
+     -0.8,
+     0.5
+    ],
+    "color": [
+     0.55,
+     0.65,
+     0.9
+    ],
+    "intensity": 0.08
+   },
+   "fog": {
+    "color": [
+     0.01,
+     0.012,
+     0.02
+    ],
+    "density": 0.02
+   }
+  },
+  "dawn": {
+   "sky": [
+    0.12,
+    0.14,
+    0.2
+   ],
+   "sun": {
+    "direction": [
+     0.6,
+     -0.15,
+     -0.4
+    ],
+    "color": [
+     1.0,
+     0.7,
+     0.5
+    ],
+    "intensity": 0.6
+   },
+   "fog": {
+    "color": [
+     0.25,
+     0.27,
+     0.32
+    ],
+    "density": 0.015
+   }
+  }
+ },
+ "interactives": [
+  {
+   "node": "SlidingDoor_Slide",
+   "type": "sliding_door",
+   "state": "closed",
+   "axis": [
+    1,
+    0,
+    0
+   ],
+   "openOffset": -1.35,
+   "note": "translate along axis by openOffset (m) to open"
+  },
+  {
+   "node": "FrontDoor",
+   "type": "door",
+   "state": "closed",
+   "handle": "FrontDoor_Handle",
+   "hinge": [
+    5.56,
+    0.0,
+    -0.2
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "yawClosed": 0.0,
+   "yawOpen": 1.7453,
+   "note": "origin on hinge; rotation.y from yawClosed to yawOpen opens inward"
+  },
+  {
+   "node": "Peephole",
+   "type": "peephole",
+   "viewNode": "Peephole_View",
+   "position": [
+    6.0,
+    1.55,
+    -0.26
+   ],
+   "viewPosition": [
+    6.0,
+    1.55,
+    0.15
+   ],
+   "viewYaw": 3.1416,
+   "fov": 150
+  },
+  {
+   "node": "BackDoor",
+   "type": "door",
+   "state": "locked",
+   "handle": "BackDoor_Handle",
+   "hinge": [
+    11.19,
+    0.0,
+    -8.79
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "yawClosed": 3.1416,
+   "yawOpen": 1.3963,
+   "handleRattle": {
+    "axis": "local Y of handle (door normal)",
+    "angle": 0.6
+   },
+   "note": "BackDoor_Handle origin is the spindle; rotate it for the rattle"
+  },
+  {
+   "node": "Tap",
+   "type": "tap",
+   "lever": "Tap_Lever",
+   "spout": "Tap_Spout",
+   "spoutPosition": [
+    8.8,
+    1.19,
+    -8.45
+   ],
+   "position": [
+    8.8,
+    0.92,
+    -8.63
+   ]
+  },
+  {
+   "node": "Glass",
+   "type": "pickup",
+   "position": [
+    9.45,
+    0.92,
+    -8.33
+   ],
+   "fillAnchor": "Tap_Spout",
+   "note": "pick up, hold under tap, drink"
+  },
+  {
+   "node": "Fridge_Door",
+   "type": "door",
+   "state": "closed",
+   "hinge": [
+    7.68,
+    0,
+    -7.195
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "yawClosed": 0.0,
+   "yawOpen": -1.7453,
+   "light": "fridge"
+  },
+  {
+   "node": "Car_Keys",
+   "type": "pickup",
+   "position": [
+    6.76,
+    0.83,
+    -2.68
+   ]
+  },
+  {
+   "node": "Car_DriverDoor",
+   "type": "door",
+   "state": "closed",
+   "hinge": [
+    8.905,
+    -0.15,
+    2.55
+   ],
+   "axis": [
+    0,
+    1,
+    0
+   ],
+   "yawClosed": 0.0,
+   "yawOpen": -1.1345,
+   "note": "child of Car; rotate local Y (glTF) to swing out"
+  },
+  {
+   "node": "Package_Box",
+   "type": "pickup",
+   "position": [
+    6.0,
+    0.012,
+    0.52
+   ],
+   "lid": "Package_Lid",
+   "timerScreen": "Package_TimerScreen",
+   "note": "carry to the car; open lid there"
+  },
+  {
+   "node": "Package_Lid",
+   "type": "lid",
+   "axis": "local X (glTF)",
+   "openAngle": -1.9199
+  },
+  {
+   "node": "Note",
+   "type": "readable",
+   "attachedTo": "Package_Lid",
+   "textureSlot": "M_note baseColor (replace with a CanvasTexture for the real text)"
+  }
+ ],
+ "colliders": [
+  {
+   "name": "ext_front",
+   "min": [
+    0,
+    -0.15,
+    -0.11
+   ],
+   "max": [
+    1.5,
+    2.75,
+    0
+   ]
+  },
+  {
+   "name": "ext_front",
+   "min": [
+    1.5,
+    -0.15,
+    -0.11
+   ],
+   "max": [
+    3.5,
+    0.9,
+    0
+   ]
+  },
+  {
+   "name": "ext_front",
+   "min": [
+    3.5,
+    -0.15,
+    -0.11
+   ],
+   "max": [
+    5.55,
+    2.75,
+    0
+   ]
+  },
+  {
+   "name": "ext_front",
+   "min": [
+    6.45,
+    -0.15,
+    -0.11
+   ],
+   "max": [
+    8.5,
+    2.75,
+    0
+   ]
+  },
+  {
+   "name": "ext_front",
+   "min": [
+    8.5,
+    -0.15,
+    -0.11
+   ],
+   "max": [
+    10.5,
+    0.9,
+    0
+   ]
+  },
+  {
+   "name": "ext_front",
+   "min": [
+    10.5,
+    -0.15,
+    -0.11
+   ],
+   "max": [
+    12,
+    2.75,
+    0
+   ]
+  },
+  {
+   "name": "ext_back",
+   "min": [
+    0,
+    -0.15,
+    -9.0
+   ],
+   "max": [
+    1.0,
+    2.75,
+    -8.89
+   ]
+  },
+  {
+   "name": "ext_back",
+   "min": [
+    4.0,
+    -0.15,
+    -9.0
+   ],
+   "max": [
+    5.6,
+    2.75,
+    -8.89
+   ]
+  },
+  {
+   "name": "ext_back",
+   "min": [
+    5.6,
+    -0.15,
+    -9.0
+   ],
+   "max": [
+    6.4,
+    1.5,
+    -8.89
+   ]
+  },
+  {
+   "name": "ext_back",
+   "min": [
+    6.4,
+    -0.15,
+    -9.0
+   ],
+   "max": [
+    8.0,
+    2.75,
+    -8.89
+   ]
+  },
+  {
+   "name": "ext_back",
+   "min": [
+    8.0,
+    -0.15,
+    -9.0
+   ],
+   "max": [
+    9.6,
+    1.05,
+    -8.89
+   ]
+  },
+  {
+   "name": "ext_back",
+   "min": [
+    9.6,
+    -0.15,
+    -9.0
+   ],
+   "max": [
+    10.3,
+    2.75,
+    -8.89
+   ]
+  },
+  {
+   "name": "ext_back",
+   "min": [
+    11.2,
+    -0.15,
+    -9.0
+   ],
+   "max": [
+    12,
+    2.75,
+    -8.89
+   ]
+  },
+  {
+   "name": "ext_west",
+   "min": [
+    0,
+    -0.15,
+    -8.89
+   ],
+   "max": [
+    0.11,
+    2.75,
+    -0.11
+   ]
+  },
+  {
+   "name": "ext_east",
+   "min": [
+    11.89,
+    -0.15,
+    -8.89
+   ],
+   "max": [
+    12,
+    2.75,
+    -0.11
+   ]
+  },
+  {
+   "name": "ext_front_in",
+   "min": [
+    0.11,
+    0,
+    -0.3
+   ],
+   "max": [
+    1.5,
+    2.6,
+    -0.11
+   ]
+  },
+  {
+   "name": "ext_front_in",
+   "min": [
+    1.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    3.5,
+    0.9,
+    -0.11
+   ]
+  },
+  {
+   "name": "ext_front_in",
+   "min": [
+    3.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    5.55,
+    2.6,
+    -0.11
+   ]
+  },
+  {
+   "name": "ext_front_in",
+   "min": [
+    6.45,
+    0,
+    -0.3
+   ],
+   "max": [
+    8.5,
+    2.6,
+    -0.11
+   ]
+  },
+  {
+   "name": "ext_front_in",
+   "min": [
+    8.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    10.5,
+    0.9,
+    -0.11
+   ]
+  },
+  {
+   "name": "ext_front_in",
+   "min": [
+    10.5,
+    0,
+    -0.3
+   ],
+   "max": [
+    11.89,
+    2.6,
+    -0.11
+   ]
+  },
+  {
+   "name": "ext_back_in",
+   "min": [
+    0.11,
+    0,
+    -8.89
+   ],
+   "max": [
+    1.0,
+    2.6,
+    -8.7
+   ]
+  },
+  {
+   "name": "ext_back_in",
+   "min": [
+    4.0,
+    0,
+    -8.89
+   ],
+   "max": [
+    5.6,
+    2.6,
+    -8.7
+   ]
+  },
+  {
+   "name": "ext_back_in",
+   "min": [
+    5.6,
+    0,
+    -8.89
+   ],
+   "max": [
+    6.4,
+    1.5,
+    -8.7
+   ]
+  },
+  {
+   "name": "ext_back_in",
+   "min": [
+    6.4,
+    0,
+    -8.89
+   ],
+   "max": [
+    8.0,
+    2.6,
+    -8.7
+   ]
+  },
+  {
+   "name": "ext_back_in",
+   "min": [
+    8.0,
+    0,
+    -8.89
+   ],
+   "max": [
+    9.6,
+    1.05,
+    -8.7
+   ]
+  },
+  {
+   "name": "ext_back_in",
+   "min": [
+    9.6,
+    0,
+    -8.89
+   ],
+   "max": [
+    10.3,
+    2.6,
+    -8.7
+   ]
+  },
+  {
+   "name": "ext_back_in",
+   "min": [
+    11.2,
+    0,
+    -8.89
+   ],
+   "max": [
+    11.89,
+    2.6,
+    -8.7
+   ]
+  },
+  {
+   "name": "ext_west_in",
+   "min": [
+    0.11,
+    0,
+    -8.7
+   ],
+   "max": [
+    0.3,
+    2.6,
+    -0.3
+   ]
+  },
+  {
+   "name": "ext_east_in",
+   "min": [
+    11.7,
+    0,
+    -8.7
+   ],
+   "max": [
+    11.89,
+    2.6,
+    -0.3
+   ]
+  },
+  {
+   "name": "int_livingW",
+   "min": [
+    0.3,
+    0,
+    -3.1
+   ],
+   "max": [
+    5.0,
+    2.6,
+    -3.0
+   ]
+  },
+  {
+   "name": "int_kitchenE",
+   "min": [
+    7.0,
+    0,
+    -3.1
+   ],
+   "max": [
+    11.7,
+    2.6,
+    -3.0
+   ]
+  },
+  {
+   "name": "int_hallW",
+   "min": [
+    5.0,
+    0,
+    -1.2
+   ],
+   "max": [
+    5.1,
+    2.6,
+    -0.3
+   ]
+  },
+  {
+   "name": "int_hallW",
+   "min": [
+    5.0,
+    0,
+    -3.9
+   ],
+   "max": [
+    5.1,
+    2.6,
+    -2.1
+   ]
+  },
+  {
+   "name": "int_hallW",
+   "min": [
+    5.0,
+    0,
+    -8.7
+   ],
+   "max": [
+    5.1,
+    2.6,
+    -5.1
+   ]
+  },
+  {
+   "name": "int_hallE",
+   "min": [
+    6.9,
+    0,
+    -1.2
+   ],
+   "max": [
+    7.0,
+    2.6,
+    -0.3
+   ]
+  },
+  {
+   "name": "int_hallE",
+   "min": [
+    6.9,
+    0,
+    -3.9
+   ],
+   "max": [
+    7.0,
+    2.6,
+    -2.1
+   ]
+  },
+  {
+   "name": "int_hallE",
+   "min": [
+    6.9,
+    0,
+    -8.7
+   ],
+   "max": [
+    7.0,
+    2.6,
+    -5.1
+   ]
+  },
+  {
+   "name": "int_hallBack",
+   "min": [
+    5.1,
+    0,
+    -6.1
+   ],
+   "max": [
+    5.55,
+    2.6,
+    -6.0
+   ]
+  },
+  {
+   "name": "int_hallBack",
+   "min": [
+    6.45,
+    0,
+    -6.1
+   ],
+   "max": [
+    6.9,
+    2.6,
+    -6.0
+   ]
+  },
+  {
+   "name": "house_floor",
+   "min": [
+    0.3,
+    -0.3,
+    -8.7
+   ],
+   "max": [
+    11.7,
+    0,
+    -0.3
+   ]
+  },
+  {
+   "name": "sliding_door",
+   "min": [
+    1.0,
+    0,
+    -8.86
+   ],
+   "max": [
+    4.0,
+    2.2,
+    -8.74
+   ]
+  },
+  {
+   "name": "FrontDoor",
+   "min": [
+    5.55,
+    0,
+    -0.23
+   ],
+   "max": [
+    6.45,
+    2.08,
+    -0.17
+   ]
+  },
+  {
+   "name": "BackDoor",
+   "min": [
+    10.3,
+    0,
+    -8.82
+   ],
+   "max": [
+    11.2,
+    2.08,
+    -8.76
+   ]
+  },
+  {
+   "name": "InteriorDoor_01",
+   "min": [
+    5.02,
+    0,
+    -2.08
+   ],
+   "max": [
+    5.08,
+    2.02,
+    -1.22
+   ]
+  },
+  {
+   "name": "InteriorDoor_02",
+   "min": [
+    6.92,
+    0,
+    -2.08
+   ],
+   "max": [
+    6.98,
+    2.02,
+    -1.22
+   ]
+  },
+  {
+   "name": "InteriorDoor_03",
+   "min": [
+    5.57,
+    0,
+    -6.08
+   ],
+   "max": [
+    6.43,
+    2.02,
+    -6.02
+   ]
+  },
+  {
+   "name": "tv_cabinet",
+   "min": [
+    1.85,
+    0,
+    -3.55
+   ],
+   "max": [
+    3.45,
+    0.5,
+    -3.1
+   ]
+  },
+  {
+   "name": "sofa",
+   "min": [
+    1.6,
+    0,
+    -7.06
+   ],
+   "max": [
+    3.7,
+    0.9,
+    -6.14
+   ]
+  },
+  {
+   "name": "coffee_table",
+   "min": [
+    2.1,
+    0,
+    -5.4
+   ],
+   "max": [
+    3.2,
+    0.44,
+    -4.85
+   ]
+  },
+  {
+   "name": "floor_lamp",
+   "min": [
+    4.15,
+    0,
+    -7.55
+   ],
+   "max": [
+    4.55,
+    1.7,
+    -7.15
+   ]
+  },
+  {
+   "name": "bookshelf",
+   "min": [
+    0.3,
+    0,
+    -5.5
+   ],
+   "max": [
+    0.86,
+    1.9,
+    -4.3
+   ]
+  },
+  {
+   "name": "counter",
+   "min": [
+    7.0,
+    0,
+    -8.7
+   ],
+   "max": [
+    10.02,
+    0.92,
+    -8.1
+   ]
+  },
+  {
+   "name": "fridge",
+   "min": [
+    7.0,
+    0,
+    -7.2
+   ],
+   "max": [
+    7.72,
+    1.85,
+    -6.5
+   ]
+  },
+  {
+   "name": "kitchen_table",
+   "min": [
+    8.7,
+    0,
+    -5.7
+   ],
+   "max": [
+    9.9,
+    0.75,
+    -4.9
+   ]
+  },
+  {
+   "name": "chair_1",
+   "min": [
+    8.78,
+    0,
+    -6.22
+   ],
+   "max": [
+    9.22,
+    0.9,
+    -5.78
+   ]
+  },
+  {
+   "name": "chair_2",
+   "min": [
+    9.38,
+    0,
+    -4.77
+   ],
+   "max": [
+    9.82,
+    0.9,
+    -4.33
+   ]
+  },
+  {
+   "name": "hall_console",
+   "min": [
+    6.6,
+    0,
+    -3.4
+   ],
+   "max": [
+    6.9,
+    0.81,
+    -2.4
+   ]
+  },
+  {
+   "name": "streetlight",
+   "min": [
+    1.9,
+    -0.15,
+    8.1
+   ],
+   "max": [
+    2.1,
+    5.9,
+    8.3
+   ]
+  },
+  {
+   "name": "ground",
+   "min": [
+    -40,
+    -0.65,
+    -45
+   ],
+   "max": [
+    50,
+    -0.15,
+    8.5
+   ]
+  },
+  {
+   "name": "street",
+   "min": [
+    -40,
+    -0.75,
+    8.5
+   ],
+   "max": [
+    50,
+    -0.17,
+    40
+   ]
+  },
+  {
+   "name": "porch",
+   "min": [
+    4.95,
+    -0.15,
+    0
+   ],
+   "max": [
+    7.05,
+    0,
+    1.45
+   ]
+  },
+  {
+   "name": "porch_post",
+   "min": [
+    5.0,
+    0,
+    1.32
+   ],
+   "max": [
+    5.08,
+    2.42,
+    1.4
+   ]
+  },
+  {
+   "name": "porch_post",
+   "min": [
+    6.92,
+    0,
+    1.32
+   ],
+   "max": [
+    7.0,
+    2.42,
+    1.4
+   ]
+  },
+  {
+   "name": "fence_w",
+   "min": [
+    -1.1,
+    -0.15,
+    -20
+   ],
+   "max": [
+    -0.9,
+    1.8,
+    -0.5
+   ]
+  },
+  {
+   "name": "fence_n",
+   "min": [
+    -1,
+    -0.15,
+    -20.1
+   ],
+   "max": [
+    13,
+    1.8,
+    -19.9
+   ]
+  },
+  {
+   "name": "fence_e",
+   "min": [
+    12.9,
+    -0.15,
+    -20
+   ],
+   "max": [
+    13.1,
+    1.8,
+    -0.5
+   ]
+  },
+  {
+   "name": "tree_1",
+   "min": [
+    -0.3,
+    -0.15,
+    -18.8
+   ],
+   "max": [
+    0.1,
+    3,
+    -18.4
+   ]
+  },
+  {
+   "name": "tree_2",
+   "min": [
+    11.37,
+    -0.15,
+    -18.63
+   ],
+   "max": [
+    11.83,
+    3,
+    -18.17
+   ]
+  },
+  {
+   "name": "tree_3",
+   "min": [
+    11.92,
+    -0.15,
+    -12.78
+   ],
+   "max": [
+    12.28,
+    3,
+    -12.42
+   ]
+  },
+  {
+   "name": "tree_4",
+   "min": [
+    0.6,
+    -0.15,
+    4.3
+   ],
+   "max": [
+    1.0,
+    3,
+    4.7
+   ]
+  },
+  {
+   "name": "tree_5",
+   "min": [
+    -6.24,
+    -0.15,
+    -4.24
+   ],
+   "max": [
+    -5.76,
+    3,
+    -3.76
+   ]
+  },
+  {
+   "name": "tree_6",
+   "min": [
+    16.28,
+    -0.15,
+    -14.22
+   ],
+   "max": [
+    16.72,
+    3,
+    -13.78
+   ]
+  },
+  {
+   "name": "shed",
+   "min": [
+    9.5,
+    -0.15,
+    -19.4
+   ],
+   "max": [
+    12.4,
+    2.8,
+    -16.8
+   ]
+  },
+  {
+   "name": "neighbour_1",
+   "min": [
+    -15.0,
+    -0.15,
+    -9
+   ],
+   "max": [
+    -4.0,
+    2.75,
+    0
+   ]
+  },
+  {
+   "name": "neighbour_2",
+   "min": [
+    18.0,
+    -0.15,
+    -9
+   ],
+   "max": [
+    29.0,
+    2.75,
+    0
+   ]
+  },
+  {
+   "name": "car",
+   "min": [
+    8.85,
+    -0.15,
+    1.18
+   ],
+   "max": [
+    10.75,
+    1.31,
+    6.02
+   ]
+  }
+ ],
+ "nav": {
+  "bounds": {
+   "min": [
+    -1,
+    -0.15,
+    -20
+   ],
+   "max": [
+    13,
+    3,
+    8.5
+   ]
+  },
+  "regions": [
+   {
+    "name": "living",
+    "kind": "walk",
+    "min": [
+     0.3,
+     0,
+     -8.7
+    ],
+    "max": [
+     5.0,
+     2.6,
+     -3.1
+    ]
+   },
+   {
+    "name": "hallway",
+    "kind": "walk",
+    "min": [
+     5.1,
+     0,
+     -6.0
+    ],
+    "max": [
+     6.9,
+     2.6,
+     -0.3
+    ]
+   },
+   {
+    "name": "kitchen",
+    "kind": "walk",
+    "min": [
+     7.0,
+     0,
+     -8.7
+    ],
+    "max": [
+     11.7,
+     2.6,
+     -3.1
+    ]
+   },
+   {
+    "name": "garden",
+    "kind": "walk",
+    "min": [
+     -0.9,
+     -0.15,
+     -19.9
+    ],
+    "max": [
+     12.9,
+     3,
+     -9.0
+    ]
+   },
+   {
+    "name": "front_yard",
+    "kind": "walk",
+    "min": [
+     -1,
+     -0.15,
+     0
+    ],
+    "max": [
+     13,
+     3,
+     7.3
+    ]
+   },
+   {
+    "name": "street",
+    "kind": "walk_restricted",
+    "min": [
+     -10,
+     -0.15,
+     7.3
+    ],
+    "max": [
+     22,
+     3,
+     16
+    ]
+   }
+  ],
+  "doorways": [
+   {
+    "between": [
+     "hallway",
+     "living"
+    ],
+    "name": "dw1",
+    "kind": "walk",
+    "min": [
+     5.0,
+     0,
+     -5.1
+    ],
+    "max": [
+     5.1,
+     2.1,
+     -3.9
+    ]
+   },
+   {
+    "between": [
+     "hallway",
+     "kitchen"
+    ],
+    "name": "dw2",
+    "kind": "walk",
+    "min": [
+     6.9,
+     0,
+     -5.1
+    ],
+    "max": [
+     7.0,
+     2.1,
+     -3.9
+    ]
+   },
+   {
+    "between": [
+     "hallway",
+     "front_yard"
+    ],
+    "door": "FrontDoor",
+    "name": "dw3",
+    "kind": "walk",
+    "min": [
+     5.55,
+     0,
+     -0.3
+    ],
+    "max": [
+     6.45,
+     2.1,
+     0
+    ]
+   },
+   {
+    "between": [
+     "kitchen",
+     "garden"
+    ],
+    "door": "BackDoor",
+    "name": "dw4",
+    "kind": "walk",
+    "min": [
+     10.3,
+     0,
+     -9.0
+    ],
+    "max": [
+     11.2,
+     2.1,
+     -8.7
+    ]
+   },
+   {
+    "between": [
+     "living",
+     "garden"
+    ],
+    "door": "SlidingDoor_Slide",
+    "name": "dw5",
+    "kind": "walk",
+    "min": [
+     2.45,
+     0,
+     -9.0
+    ],
+    "max": [
+     3.95,
+     2.2,
+     -8.7
+    ]
+   }
+  ]
+ },
+ "materials": {
+  "brick": "M_brick",
+  "int_paint": "M_int_paint",
+  "ceiling_paint": "M_ceiling_paint",
+  "wood_floor": "M_wood_floor",
+  "kitchen_tiles": "M_kitchen_tiles",
+  "backsplash": "M_backsplash",
+  "cabinet": "M_cabinet",
+  "front_door_paint": "M_front_door_paint",
+  "counter": "M_counter",
+  "steel": "M_steel",
+  "plastic_black": "M_plastic_black",
+  "sofa_fabric": "M_sofa_fabric",
+  "rug": "M_rug",
+  "roof_tiles": "M_roof_tiles",
+  "grass": "M_grass",
+  "pavers": "M_pavers",
+  "asphalt": "M_asphalt",
+  "fence_wood": "M_fence_wood",
+  "bark": "M_bark",
+  "leaves": "M_leaves",
+  "concrete_clean": "M_concrete_clean",
+  "car_paint": "M_car_paint",
+  "rubber": "M_rubber",
+  "car_interior": "M_car_interior",
+  "cardboard": "M_cardboard",
+  "doormat": "M_doormat",
+  "note": "M_note",
+  "tv_screen": "M_tv_screen",
+  "glass": "M_glass",
+  "glass_dark": "M_glass_dark",
+  "car_glass": "M_car_glass",
+  "lamp_warm": "M_lamp_warm",
+  "lamp_cool": "M_lamp_cool",
+  "street_sodium": "M_street_sodium",
+  "lampshade": "M_lampshade",
+  "headlight": "M_headlight",
+  "taillight": "M_taillight",
+  "timer_screen": "M_timer_screen"
+ },
+ "videoSurfaces": [
+  {
+   "node": "TV_Screen",
+   "material": "M_tv_screen",
+   "aspect": 1.7777777777777777,
+   "note": "replace material.map and emissiveMap with a VideoTexture; UV 0..1, flipY=false"
+  }
+ ],
+ "canvasSurfaces": [
+  {
+   "node": "Package_TimerScreen",
+   "material": "M_timer_screen",
+   "aspect": 1.75
+  },
+  {
+   "node": "Note",
+   "material": "M_note",
+   "aspect": 0.705
+  }
+ ]
+}

@@ -1,0 +1,6 @@
+node_modules/
+dist/
+pipeline/vendor/
+pipeline/textures/out/
+web/public/assets/*.glb
+!web/public/assets/*.opt.glb

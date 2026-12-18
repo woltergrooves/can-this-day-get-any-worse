@@ -1,0 +1,156 @@
+html, body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  overflow: hidden;
+  color: #cfc8bd;
+  font-family: ui-monospace, 'SF Mono', Menlo, Consolas, monospace;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  overscroll-behavior: none;
+}
+#app, canvas#gl {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  height: 100dvh;
+  display: block;
+}
+
+.start {
+  position: fixed;
+  inset: 0;
+  background: #000;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  z-index: 20;
+  cursor: pointer;
+  transition: opacity 1.6s ease;
+}
+.start.hidden { opacity: 0; pointer-events: none; }
+.start h1 {
+  font-family: 'Times New Roman', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: 0.55em;
+  margin: 0 0 0 0.55em;
+  font-size: clamp(22px, 4.5vw, 54px);
+  color: #b9b0a3;
+  text-shadow: 0 0 18px rgba(180, 20, 10, 0.25);
+  animation: breathe 6s ease-in-out infinite;
+}
+.start p {
+  margin-top: 3.2em;
+  font-size: 12px;
+  letter-spacing: 0.35em;
+  color: #6d665d;
+  text-transform: uppercase;
+  animation: blink 2.8s ease-in-out infinite;
+}
+.start .status { margin-top: 1.5em; font-size: 10px; color: #4a453f; letter-spacing: 0.15em; min-height: 1em; animation: none; }
+.start .hint { position: absolute; bottom: 24px; font-size: 10px; color: #3d3934; letter-spacing: 0.15em; text-align: center; padding: 0 16px; }
+@keyframes breathe { 0%,100% { opacity: .75 } 50% { opacity: 1 } }
+@keyframes blink { 0%,100% { opacity: .25 } 50% { opacity: .9 } }
+
+.hud-fps {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  left: max(10px, env(safe-area-inset-left));
+  font-size: 11px;
+  color: #8f877c;
+  z-index: 10;
+  pointer-events: none;
+  white-space: pre;
+  text-shadow: 0 1px 2px #000;
+}
+.gear {
+  position: fixed;
+  top: max(8px, env(safe-area-inset-top));
+  right: max(10px, env(safe-area-inset-right));
+  width: 40px;
+  height: 40px;
+  border-radius: 50%;
+  border: 1px solid #3a3631;
+  background: rgba(0, 0, 0, 0.45);
+  color: #a49c90;
+  font-size: 20px;
+  z-index: 12;
+  display: none;
+}
+.gear.show { display: block; }
+.touch-btn {
+  position: fixed;
+  right: max(18px, env(safe-area-inset-right));
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  border: 1px solid #3a3631;
+  background: rgba(0, 0, 0, 0.35);
+  color: #a49c90;
+  font-size: 11px;
+  z-index: 12;
+  display: none;
+}
+.touch-btn.show { display: block; }
+
+.joy {
+  position: fixed;
+  width: 120px;
+  height: 120px;
+  margin: -60px 0 0 -60px;
+  border-radius: 50%;
+  border: 1px solid rgba(200, 190, 170, 0.18);
+  background: radial-gradient(circle, rgba(255,255,255,0.04), rgba(0,0,0,0));
+  display: none;
+  pointer-events: none;
+  z-index: 11;
+}
+.joy-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  background: rgba(200, 190, 170, 0.16);
+  transform: translate(-50%, -50%);
+}
+
+.settings {
+  position: fixed;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: min(360px, 92vw);
+  max-height: 86vh;
+  overflow: auto;
+  background: rgba(8, 8, 8, 0.92);
+  border: 1px solid #2c2925;
+  padding: 18px 20px;
+  z-index: 30;
+  font-size: 12px;
+  display: none;
+  touch-action: auto;
+}
+.settings.show { display: block; }
+.settings h2 { font-size: 12px; letter-spacing: 0.3em; margin: 0 0 14px; color: #9d958a; font-weight: 400; }
+.settings .row { display: flex; align-items: center; justify-content: space-between; margin: 9px 0; gap: 12px; }
+.settings label { color: #8d867b; }
+.settings select, .settings input[type=range] { background: #111; color: #cfc8bd; border: 1px solid #333; font: inherit; }
+.settings input[type=range] { width: 150px; }
+.settings input[type=checkbox] { width: 18px; height: 18px; accent-color: #7a2a1f; }
+.settings .info { color: #5a544c; font-size: 10px; margin-top: 12px; line-height: 1.5; }
+.settings button {
+  margin-top: 14px; width: 100%; padding: 10px; background: #1a1816; color: #cfc8bd;
+  border: 1px solid #3a3631; font: inherit; letter-spacing: 0.25em;
+}
+.toast {
+  position: fixed; bottom: 18%; left: 50%; transform: translateX(-50%);
+  font-size: 12px; letter-spacing: 0.2em; color: #a0988c; z-index: 10; opacity: 0;
+  transition: opacity .4s; pointer-events: none; text-shadow: 0 1px 3px #000;
+}
+.toast.show { opacity: 1; }
