@@ -44,7 +44,7 @@ export class PostFX {
   readonly uniforms = {
     aoStrength: uniform(0.85),
     bloomStrength: uniform(0.28),
-    chromatic: uniform(0.4),
+    chromatic: uniform(0.25),
     grain: uniform(0.065),
     vignette: uniform(0.55),
     /** 0..1 – game code can push this up for scares (adds CA, grain, vignette) */
@@ -122,7 +122,8 @@ export class PostFX {
     }
 
     if (s.chromatic) {
-      const strength = this.uniforms.chromatic.mul(0.6).add(this.uniforms.stress.mul(1.0));
+      // kept low: strong CA turns high-frequency textures (curtains, tiles) into rainbow stripes
+      const strength = this.uniforms.chromatic.mul(0.6).add(this.uniforms.stress.mul(0.45));
       const ca = chromaticAberration(color, strength as any, vec2(0.5, 0.5) as any, 1.06 as any);
       this.nodes.push(ca as any);
       color = ca;

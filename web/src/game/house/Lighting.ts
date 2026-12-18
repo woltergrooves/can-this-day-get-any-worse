@@ -23,15 +23,16 @@ interface PresetDef {
 const PRESETS: Record<LightingPreset, PresetDef> = {
   // late evening: cold moonlight in the garden, warm practicals inside
   night: {
-    sky: 0x010204,
+    // a faintly lit night sky + denser garden fog so the moonlit fence line doesn't read as a hard band
+    sky: 0x070a12,
     sunColor: 0x7d9cff,
-    sunIntensity: 0.5,
+    sunIntensity: 0.3,
     sunDir: [-0.4, 0.8, -0.45],
     hemiSky: 0x1a2440,
     hemiGround: 0x050505,
     hemiIntensity: 0.05,
-    fogColor: [0.004, 0.006, 0.01],
-    fogDensity: 0.035,
+    fogColor: [0.012, 0.016, 0.026],
+    fogDensity: 0.07,
     envIntensity: 0.05,
     lampScale: 0.3,
     exposure: 1.0,
@@ -63,6 +64,9 @@ export class Lighting {
   readonly sun = new THREE.DirectionalLight(0xffffff, 0);
   readonly hemi = new THREE.HemisphereLight(0xffffff, 0x000000, 0);
   current: LightingPreset = 'night';
+  /** per-day darkening (days.ts) */
+  dayExposure = 1;
+  dayLamp = 1;
 
   constructor(private game: Game, center = new THREE.Vector3(0, 0, -2)) {
     const s = this.sun;
@@ -95,7 +99,7 @@ export class Lighting {
     g.fog.u.color.value.setRGB(...p.fogColor);
     g.fog.u.density.value = p.fogDensity;
     g.scene.environmentIntensity = p.envIntensity;
-    g.lamps.intensityScale = p.lampScale;
+    g.lamps.intensityScale = p.lampScale * this.dayLamp;
     // per-lamp night/day intensities from the level (house.json lights[].night/day)
     const key = name === 'night' ? 'night' : 'day';
     for (const d of g.lamps.defs) {
@@ -104,6 +108,6 @@ export class Lighting {
       const id = d.meta?.id as string | undefined;
       if (id && p.overrides && id in p.overrides) d.intensity = p.overrides[id];
     }
-    g.renderer.toneMappingExposure = g.settings.exposure * p.exposure;
+    g.renderer.toneMappingExposure = g.settings.exposure * p.exposure * this.dayExposure;
   }
 }

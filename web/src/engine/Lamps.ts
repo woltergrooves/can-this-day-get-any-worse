@@ -44,6 +44,10 @@ export class LampSystem {
   private pool: THREE.PointLight[] = [];
   /** global multiplier on manifest candela values (artistic exposure balance) */
   intensityScale = 0.35;
+  /** global power (0 = power cut); multiplies lights and emissive bulbs */
+  master = 1;
+  /** per-lamp multipliers by meta.id (scripted flicker) */
+  readonly overrides = new Map<string, number>();
   private onLevel: ((level: number, pos: THREE.Vector3) => void) | null = null;
 
   constructor(private poolSize = 6, private shadowCount = 1, private shadowMapSize = 512) {}
@@ -111,7 +115,7 @@ export class LampSystem {
 
   update(dt: number, t: number, viewer: THREE.Vector3): void {
     for (const lamp of this.lamps) {
-      lamp.level = lamp.def.intensity > 0 ? this.flicker(lamp, t, dt) : 0;
+      lamp.level = (lamp.def.intensity > 0 ? this.flicker(lamp, t, dt) : 0) * this.master * (this.overrides.get(lamp.def.meta?.id as string) ?? 1);
       if (lamp.bulbMat) lamp.bulbMat.emissiveIntensity = 0.05 + lamp.level * 7;
       for (const e of lamp.emissive) e.mat.emissiveIntensity = e.base * (0.02 + lamp.level * 0.98);
     }

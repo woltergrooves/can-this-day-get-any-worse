@@ -22,6 +22,8 @@ export interface Anchor {
   pitch?: number;
   yawRange: number;
   pitchRange: number;
+  /** eye offset blended in when the player turns far round (e.g. kneeling up to look over a sofa back) */
+  turnLift?: THREE.Vector3;
 }
 
 const DEFAULTS: ControllerOptions = {
@@ -59,6 +61,7 @@ export class FPSController {
   private seg = new THREE.Line3();
   private tmp = new THREE.Vector3();
   private breath = 0;
+  private liftK = 0;
 
   constructor(private camera: THREE.PerspectiveCamera, private input: Input, private world: CollisionWorld, opts: Partial<ControllerOptions> = {}) {
     this.opts = { ...DEFAULTS, ...opts };
@@ -107,6 +110,12 @@ export class FPSController {
       this.breath += dt;
       const cam = this.camera;
       cam.position.copy(a.position);
+      if (a.turnLift) {
+        const turned = Math.abs(FPSController.angDiff(this.yaw, a.yaw));
+        const k = THREE.MathUtils.smoothstep(turned, 1.3, 2.5);
+        this.liftK += (k - this.liftK) * Math.min(1, dt * 4);
+        cam.position.addScaledVector(a.turnLift, this.liftK);
+      }
       cam.position.y += Math.sin(this.breath * 1.6) * 0.004;
       cam.rotation.set(this.pitch, this.yaw, 0, 'YXZ');
       cam.updateMatrixWorld();
