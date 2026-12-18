@@ -24,7 +24,7 @@ export type Trigger =
   /** reticle on target (raycast vs its meshes, or near an empty) + E / tap */
   | { on: 'interact'; target: string; prompt: string; range?: number; next: Next; when?: (ctx: SeqContext) => boolean }
   /** target within `maxAngle` degrees of view centre for `seconds` */
-  | { on: 'lookAt'; target: Target; seconds?: number; maxAngle?: number; next: Next }
+  | { on: 'lookAt'; target: Target; seconds?: number; maxAngle?: number; next: Next; /** require line of sight (static geometry) */ los?: boolean }
   /** target outside `maxAngle` (default 50°) of the view for `seconds` */
   | { on: 'lookAway'; target: Target; seconds?: number; maxAngle?: number; next: Next }
   | { on: 'timer'; seconds: number; next: Next }
@@ -149,6 +149,19 @@ export class Sequence {
     return THREE.MathUtils.radToDeg(Math.acos(THREE.MathUtils.clamp(_fwd.dot(_to), -1, 1)));
   }
 
+  private lineOfSight(p: THREE.Vector3) {
+    const cam = this.world.camera;
+    cam.getWorldPosition(_origin);
+    const d = p.distanceTo(_origin);
+    const dir = p.clone().sub(_origin).normalize();
+    return this.world.occlusion(_origin, dir, d) >= d - 0.3;
+  }
+
+  /** debug: jump bookkeeping */
+  stepIds() {
+    return [...this.steps.keys()];
+  }
+
   private findHover(): Extract<Trigger, { on: 'interact' }> | null {
     const cam = this.world.camera;
     cam.getWorldPosition(_origin);
@@ -218,7 +231,7 @@ export class Sequence {
         case 'lookAt': {
           const p = this.world.point(t.target);
           if (!p) break;
-          if (this.angleTo(p) < (t.maxAngle ?? 14)) this.timers[i] += dt;
+          if (this.angleTo(p) < (t.maxAngle ?? 14) && (!t.los || this.lineOfSight(p))) this.timers[i] += dt;
           else this.timers[i] = Math.max(0, this.timers[i] - dt * 2);
           if (this.timers[i] >= (t.seconds ?? 0.8)) return this.fire(t);
           break;

@@ -407,6 +407,192 @@ export class AudioEngine {
     }
   }
 
+  // ───────── ambient room tone (fridge hum, clock tick) – ducked when he is near ─────────
+  private ambientBus: GainNode | null = null;
+  private rainGain: GainNode | null = null;
+  private engineGain: GainNode | null = null;
+
+  /** start the room tone at the given world positions (idempotent) */
+  startRoomAmbience(fridge?: { x: number; y: number; z: number }, clock?: { x: number; y: number; z: number }) {
+    const ctx = this.ctx;
+    if (!ctx || this.ambientBus) return;
+    const bus = ctx.createGain();
+    bus.gain.value = 1;
+    bus.connect(this.master);
+    this.ambientBus = bus;
+    // fridge: 50 Hz mains hum + compressor rattle band
+    const fOut = this.spatial(fridge, bus);
+    for (const [f, l] of [[50, 0.05], [100, 0.035], [150, 0.012]] as const) {
+      const o = ctx.createOscillator();
+      o.frequency.value = f;
+      const g = ctx.createGain();
+      g.gain.value = l;
+      o.connect(g).connect(fOut);
+      o.start();
+    }
+    const n = ctx.createBufferSource();
+    n.buffer = this.noiseBuf;
+    n.loop = true;
+    const bp = ctx.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 180;
+    bp.Q.value = 3;
+    const ng = ctx.createGain();
+    ng.gain.value = 0.03;
+    n.connect(bp).connect(ng).connect(fOut);
+    n.start();
+    // clock: tick every second, slightly different tock
+    const cOut = this.spatial(clock, bus);
+    let i = 0;
+    const tick = () => {
+      if (!this.ctx) return;
+      const t = this.ctx.currentTime + 0.01;
+      this.tone(cOut, i % 2 ? 3100 : 2600, t, 0.025, 0.05, 'square', 0.001);
+      this.noiseBurst(cOut, t, 0.02, 0.05, 'highpass', 4000, 1);
+      i++;
+    };
+    window.setInterval(tick, 1000);
+  }
+
+  private spatial(pos: { x: number; y: number; z: number } | undefined, dest: AudioNode): AudioNode {
+    const ctx = this.ctx!;
+    const g = ctx.createGain();
+    if (!pos) {
+      g.connect(dest);
+      return g;
+    }
+    const p = ctx.createPanner();
+    p.panningModel = 'HRTF';
+    p.distanceModel = 'inverse';
+    p.refDistance = 1;
+    p.rolloffFactor = 1.3;
+    if ((p as any).positionX) {
+      p.positionX.value = pos.x;
+      p.positionY.value = pos.y;
+      p.positionZ.value = pos.z;
+    } else (p as any).setPosition(pos.x, pos.y, pos.z);
+    g.connect(p).connect(dest);
+    return g;
+  }
+
+  /** 0 = normal, 1 = silent (he is close / in view) */
+  setAmbientDuck(amount: number) {
+    if (!this.ctx || !this.ambientBus) return;
+    this.ambientBus.gain.setTargetAtTime(1 - Math.min(1, amount) * 0.97, this.ctx.currentTime, amount > 0.5 ? 0.25 : 1.2);
+  }
+
+  /** power cut: kills the hum of everything, a relay clunk */
+  powerDown() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    this.thud(0.5, 70);
+    this.noiseBurst(this.out(undefined, 0.6), ctx.currentTime + 0.01, 0.08, 0.3, 'bandpass', 1200, 2);
+    this.ambientBus?.gain.setTargetAtTime(0, ctx.currentTime, 0.05);
+    this.droneFilter?.frequency.setTargetAtTime(90, ctx.currentTime, 0.3);
+  }
+
+  powerUp() {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    this.noiseBurst(this.out(undefined, 0.3), ctx.currentTime + 0.01, 0.15, 0.15, 'bandpass', 3000, 1);
+    this.ambientBus?.gain.setTargetAtTime(1, ctx.currentTime, 0.4);
+    this.droneFilter?.frequency.setTargetAtTime(220, ctx.currentTime, 1);
+  }
+
+  /** drinking glass shattering on tiles */
+  shatter(pos?: { x: number; y: number; z: number }) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const out = this.out(pos, 0.7);
+    const t = ctx.currentTime + 0.01;
+    this.noiseBurst(out, t, 0.35, 0.6, 'highpass', 3500, 0.8);
+    this.thud(0.25, 180, pos);
+    for (let i = 0; i < 28; i++) {
+      const dt = Math.pow(Math.random(), 1.8) * 0.9;
+      this.tone(out, 3000 + Math.random() * 6000, t + dt, 0.05 + Math.random() * 0.15, 0.05 * (1 - dt), 'sine', 0.001);
+      if (i % 3 === 0) this.noiseBurst(out, t + dt, 0.03, 0.15 * (1 - dt), 'bandpass', 5000 + Math.random() * 3000, 4);
+    }
+  }
+
+  /** rain bed; level 0..1 (louder outdoors) */
+  setRain(level: number) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (!this.rainGain) {
+      const n = ctx.createBufferSource();
+      n.buffer = this.noiseBuf;
+      n.loop = true;
+      const lp = ctx.createBiquadFilter();
+      lp.type = 'lowpass';
+      lp.frequency.value = 5200;
+      const hp = ctx.createBiquadFilter();
+      hp.type = 'highpass';
+      hp.frequency.value = 400;
+      const g = ctx.createGain();
+      g.gain.value = 0;
+      n.connect(hp).connect(lp).connect(g).connect(this.master);
+      n.start();
+      this.rainGain = g;
+      // occasional heavy drips
+      window.setInterval(() => {
+        if (!this.ctx || !this.rainGain || this.rainGain.gain.value < 0.02) return;
+        for (let i = 0; i < 6; i++) this.noiseBurst(this.master, this.ctx.currentTime + Math.random() * 0.9, 0.02, this.rainGain.gain.value * 0.5, 'bandpass', 1500 + Math.random() * 3000, 5);
+      }, 900);
+    }
+    this.rainGain.gain.setTargetAtTime(level * 0.16, ctx.currentTime, 0.5);
+  }
+
+  /** starter motor cranking; `catches` → engine fires and idles */
+  crank(catches: boolean, pos?: { x: number; y: number; z: number }) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const out = this.out(pos, 0.2);
+    const t = ctx.currentTime + 0.02;
+    const dur = catches ? 1.1 : 1.6;
+    for (let k = 0; k < dur / 0.11; k++) {
+      const tk = t + k * 0.11 + Math.random() * 0.01;
+      this.tone(out, 70 + Math.random() * 6, tk, 0.09, 0.22, 'sawtooth', 0.01);
+      this.noiseBurst(out, tk, 0.07, 0.08, 'bandpass', 900, 2);
+    }
+    if (!catches) {
+      // starter dies away
+      this.tone(out, 55, t + dur, 0.4, 0.12, 'sawtooth');
+      return;
+    }
+    // engine catches → idle
+    const o = ctx.createOscillator();
+    o.type = 'sawtooth';
+    o.frequency.setValueAtTime(30, t + dur);
+    o.frequency.linearRampToValueAtTime(52, t + dur + 0.4);
+    o.frequency.linearRampToValueAtTime(28, t + dur + 1.4);
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.value = 260;
+    const g = ctx.createGain();
+    g.gain.setValueAtTime(0, t + dur);
+    g.gain.linearRampToValueAtTime(0.25, t + dur + 0.1);
+    g.gain.setTargetAtTime(0.12, t + dur + 1.2, 0.5);
+    o.connect(lp).connect(g).connect(out);
+    o.start(t + dur);
+    this.engineGain = g;
+  }
+
+  stopEngine() {
+    if (this.ctx && this.engineGain) this.engineGain.gain.setTargetAtTime(0, this.ctx.currentTime, 0.2);
+    this.engineGain = null;
+  }
+
+  /** CRT TV switching on by itself: degauss thump + whine */
+  tvOn(pos?: { x: number; y: number; z: number }) {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    const out = this.out(pos, 0.3);
+    const t = ctx.currentTime + 0.01;
+    this.thud(0.3, 60, pos);
+    this.noiseBurst(out, t, 0.5, 0.18, 'bandpass', 2000, 0.6);
+    this.tone(out, 15600, t, 2.5, 0.01, 'sine', 0.05);
+  }
+
   setMuted(m: boolean) {
     if (this.master) this.master.gain.value = m ? 0 : this.volume;
   }

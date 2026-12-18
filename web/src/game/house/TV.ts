@@ -113,7 +113,9 @@ export class TV {
   private acc = 0;
   private t = 0;
   private avg = new THREE.Color();
-  readonly titles = CHANNELS.map((c) => c.title);
+  get titles() {
+    return CHANNELS.slice(0, this.channels).map((c) => c.title);
+  }
 
   /**
    * @param opts.flipY false for glTF meshes (UV origin top-left), true for three.js PlaneGeometry
@@ -173,9 +175,44 @@ export class TV {
     g.drawImage(this.canvas, 0, 0, W / 4, H / 4, 0, 0, W, H);
   }
 
+  /** a figure standing behind the sofa, seen only as a reflection in the black screen */
+  reflection = false;
+  /** number of working channels (the remote "half works" from day 2) */
+  channels = 5;
+
+  private drawReflection() {
+    const g = this.g;
+    const grd = g.createRadialGradient(W * 0.45, H * 0.35, 10, W * 0.5, H * 0.5, W * 0.7);
+    grd.addColorStop(0, '#1b1d22');
+    grd.addColorStop(1, '#050506');
+    g.fillStyle = grd;
+    g.fillRect(0, 0, W, H);
+    // the room behind you: window, sofa back
+    g.fillStyle = 'rgba(70,80,100,0.18)';
+    g.fillRect(W * 0.08, H * 0.18, W * 0.3, H * 0.42);
+    g.fillStyle = 'rgba(0,0,0,0.6)';
+    g.fillRect(0, H * 0.72, W, H * 0.28);
+    // him: too tall, head tilted, just behind your shoulder
+    const x = W * 0.66, y = H * 0.16;
+    g.fillStyle = 'rgba(8,8,10,0.95)';
+    g.beginPath();
+    g.ellipse(x, y + 30, 20, 26, 0.12, 0, Math.PI * 2);
+    g.fill();
+    g.beginPath();
+    g.moveTo(x - 60, H * 0.95);
+    g.quadraticCurveTo(x - 52, y + 70, x - 6, y + 58);
+    g.quadraticCurveTo(x + 50, y + 70, x + 58, H * 0.95);
+    g.fill();
+    g.fillStyle = 'rgba(200,210,230,0.55)';
+    g.fillRect(x - 8, y + 26, 2, 2);
+    g.fillRect(x + 6, y + 27, 2, 2);
+    this.texture.needsUpdate = true;
+  }
+
   private draw() {
     const g = this.g;
     if (!this.on) {
+      if (this.reflection) return this.drawReflection();
       g.fillStyle = '#000';
       g.fillRect(0, 0, W, H);
       this.texture.needsUpdate = true;
@@ -189,7 +226,7 @@ export class TV {
       g.fillStyle = '#e8e8e8';
       g.font = 'bold 22px monospace';
       g.textAlign = 'center';
-      g.fillText('CHOOSE A VIDEO  1 – 5', W / 2, H - 20);
+      g.fillText(`CHOOSE A VIDEO  1 – ${this.channels}`, W / 2, H - 20);
     } else {
       ch.draw(g, this.t);
       // placeholder label
@@ -240,6 +277,6 @@ export class TV {
     const lum = this.on ? 0.25 + (this.avg.r + this.avg.g + this.avg.b) / 3 : 0;
     this.light.color.copy(this.avg).lerp(new THREE.Color(0.7, 0.8, 1), 0.35);
     this.light.intensity = this.on ? 30 * lum * (0.92 + Math.random() * 0.08) : 0;
-    this.material.emissiveIntensity = this.on ? 2.2 : 0;
+    this.material.emissiveIntensity = this.on ? 2.2 : this.reflection ? 1.1 : 0;
   }
 }

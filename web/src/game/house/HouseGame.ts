@@ -7,8 +7,12 @@ import { TV } from './TV';
 import { Lighting, LightingPreset } from './Lighting';
 import { GameClock, PackageTimer, noteTexture } from './PackageTimer';
 import { Sequence, SeqWorld, Action, SeqContext, Target } from '../sequence/Sequence';
-import { STORY, NOTE_LINES, NOTE_SIGNATURE } from './story';
+import { STORY, NOTE_LINES, NOTE_SIGNATURE, NIGHT_STEPS } from './story';
 import { StoryUI } from '../../ui/StoryUI';
+import { DebugOverlay } from '../../ui/DebugOverlay';
+import { dayVariant, DayVariant } from './days';
+import { Director, Spot } from './Director';
+import { Rain, TapStream, WetSurfaces, makeShards } from './Effects';
 
 const houseLevel = async (textureSize: number, status: (s: string) => void): Promise<LevelData> =>
   (await loadLevel('house', status).catch((e) => {
@@ -44,6 +48,23 @@ export class HouseGame {
   private isGLB = false;
   private yardLight: THREE.SpotLight | null = null;
   private handleAxis: 'y' | 'z' = 'z';
+  director!: Director;
+  rain = new Rain();
+  tapStream: TapStream | null = null;
+  wet: WetSurfaces | null = null;
+  private shards: THREE.Group | null = null;
+  private carFill = new THREE.PointLight(0x9fb0c8, 0, 2.6, 2);
+  private doorbellLoop = 0;
+  private flickers: { id: string; until: number; vanish: boolean; done: boolean }[] = [];
+  private debugUI: DebugOverlay | null = null;
+  /** game-time waits (pause with the game, deterministic in slow headless runs) */
+  private waiters: { until: number; resolve: () => void }[] = [];
+  waitGame(seconds: number): Promise<void> {
+    return new Promise((resolve) => this.waiters.push({ until: this.game.elapsed + seconds, resolve }));
+  }
+  get V(): DayVariant {
+    return dayVariant(this.seq.ctx.loop);
+  }
   private timeScaleOverride = Number(new URLSearchParams(location.search).get('timescale')) || 0;
 
   async init(container: HTMLElement, status: (s: string) => void) {
@@ -54,6 +75,11 @@ export class HouseGame {
       if (o.name && !this.nodes.has(o.name)) this.nodes.set(o.name, o);
     });
     this.isGLB = g.level.source !== 'greybox';
+    // lampshades/fittings must not cast shadows from the light inside them: that produced the hard
+    // horizontal band across the living-room wall and the garden glass
+    root.traverse((o) => {
+      if ((o as THREE.Mesh).isMesh && /shade|bulb|^light_|porch_light|streetlight_lamp/i.test(o.name + ' ' + (o.parent?.name ?? ''))) o.castShadow = false;
+    });
     this.buildAnchors();
     this.ensureNodes();
 
@@ -106,6 +132,51 @@ export class HouseGame {
     this.handleAxis = back?.handleRattle?.axis?.includes?.('Y') ? 'y' : 'z';
     this.timer.onZero = () => this.seq.emit('midnight');
 
+    // ── effects
+    g.scene.add(this.rain.sprite);
+    const nb2 = m.nav?.bounds;
+    const houseCol = (m.colliders ?? []).find((c: any) => c.name === 'house_floor');
+    if (houseCol) {
+      this.rain.indoorMin.value.set(houseCol.min[0], -1, houseCol.min[2]);
+      this.rain.indoorMax.value.set(houseCol.max[0], 3.0, houseCol.max[2]);
+    }
+    void nb2;
+    const spout = this.nodes.get('Tap_Spout') ?? this.nodes.get('Tap');
+    if (spout) {
+      const sp = this.point(spout.name) ?? new THREE.Vector3();
+      const tapI = (m.interactives ?? []).find((i: any) => i.type === 'tap');
+      if (tapI?.spoutPosition) sp.set(tapI.spoutPosition[0], tapI.spoutPosition[1] - 0.02, tapI.spoutPosition[2]);
+      this.tapStream = new TapStream(sp, Math.max(0.12, sp.y - 0.88));
+      g.scene.add(this.tapStream.mesh);
+    }
+    this.wet = new WetSurfaces(root);
+    // dawn bounce fill inside the car (the cabin was nearly black)
+    const cs = this.anchors.get('Car_DriverSeat');
+    if (cs) this.carFill.position.copy(cs.pos).add(new THREE.Vector3(0.35, 0.3, 0.15)); // under the roof lining, above/behind the eyes
+    this.carFill.castShadow = false;
+    g.scene.add(this.carFill);
+
+    // ── the man
+    const sightMeshes = g.level.collisionMeshes.filter((c) => !/sliding|glass|window/i.test(c.name));
+    let seed = Number(new URLSearchParams(location.search).get('seed'));
+    if (!seed) {
+      seed = Number(sessionStorage.getItem('ctdgaw.seed')) || Math.floor(Math.random() * 1e9);
+      sessionStorage.setItem('ctdgaw.seed', String(seed));
+    }
+    const tvPos = this.point('TV_Screen');
+    this.director = new Director(this.actors, this.buildSpots(), sightMeshes, {
+      camera: g.camera,
+      playerFeet: () => g.controller.position,
+      setReflection: (on) => {
+        if (on && this.tv.on) return false;
+        this.tv.reflection = on;
+        return true;
+      },
+      duck: (a) => g.audio.setAmbientDuck(a),
+      log: (s) => this.seq?.debug && console.log('[director]', s),
+    }, seed);
+    this.director.reflectionProbe = tvPos;
+
     // remember initial transforms so a new loop can reset the world
     for (const name of ['Glass', 'Package_Box', 'Package_Lid', 'Package_Timer', 'Package_Tape', 'Note', 'BackDoor_Handle', 'Car_DriverDoor', 'FrontDoor']) {
       const n = this.nodes.get(name);
@@ -146,9 +217,11 @@ export class HouseGame {
     const loop = Number(q.get('loop')) || 1;
     this.seq.ctx.loop = loop;
     const step = q.get('step');
+    const day = Number(q.get('day')) || loop;
+    this.game.audio.startRoomAmbience(this.point('Fridge') ?? undefined, this.anchors.get('Sofa_Seat')?.pos.clone().add(new THREE.Vector3(-1.5, 0.8, 2.5)));
+    if (q.has('debug')) this.debugUI = new DebugOverlay(this);
     if (step && this.seq.has(step)) {
-      await this.debugPrepare(step);
-      void this.seq.goto(step);
+      await this.jump(day, step);
     } else {
       this.ui.fade(1, 0);
       void this.seq.goto('intro');
@@ -167,6 +240,7 @@ export class HouseGame {
     const set = (name: string, pos: THREE.Vector3, yaw: number, eye: boolean) => this.anchors.set(name, { pos, yaw, eye });
     const sp = m.spawns ?? {};
     if (sp.sofa) set('Sofa_Seat', V(sp.sofa.position), sp.sofa.yaw ?? 0, true);
+    if (sp.kitchen) set('Kitchen_Stand', V(sp.kitchen.position), sp.kitchen.yaw ?? 0, true);
     if (sp.front_door_morning) set('Spawn_Day', V(sp.front_door_morning.position), sp.front_door_morning.yaw ?? 0, true);
     if (sp.car_seat) {
       set('Car_DriverSeat', V(sp.car_seat.position), sp.car_seat.yaw ?? 0, true);
@@ -214,6 +288,49 @@ export class HouseGame {
     return p;
   }
 
+  /**
+   * Spawn pool for the Director. Positions come from house.json (characters,
+   * colliders) where possible, with fallbacks derived from anchors.
+   */
+  private buildSpots(): Spot[] {
+    const m = this.game.level.manifest as any;
+    const V3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z);
+    const spots: Spot[] = [];
+    const add = (id: string, pos: THREE.Vector3 | undefined | null, tags: string[], proximity: number, minDay = 1, extra: Partial<Spot> = {}) => {
+      if (pos) spots.push({ id, pos, tags, proximity, minDay, ...extra });
+    };
+    const garden = this.anchors.get('Stalker_Garden')?.pos;
+    const sofa = this.anchors.get('Sofa_Seat')?.pos;
+    const col = (name: string) => (m.colliders ?? []).find((c: any) => c.name === name);
+    const glassCol = col('sliding_door');
+    if (garden && sofa) {
+      const glassZ = glassCol ? glassCol.min[2] - 0.32 : garden.z + (sofa.z - garden.z) * 0.7;
+      const y = garden.y;
+      const along = (z: number, dx = 0) => V3(sofa.x + dx, y, z);
+      add('garden_far', garden.clone(), ['garden'], 0.15);
+      add('garden_mid', along(garden.z + (glassZ - garden.z) * 0.45, 0.4), ['garden'], 0.45, 2);
+      add('garden_side', along(garden.z + (glassZ - garden.z) * 0.35, 2.4), ['garden'], 0.35, 2);
+      add('garden_near', along(glassZ - 1.6, -0.5), ['garden'], 0.7, 2);
+      add('glass', along(glassZ, 0.15), ['garden'], 1.0, 4);
+    }
+    const ch = m.characters ?? {};
+    const P = (a?: number[]) => (a ? V3(a[0], a[1], a[2]) : null);
+    if (this.isGLB) {
+      add('kitchen_window', V3(8.8, -0.15, -9.55), ['kitchen', 'ambient'], 0.6, 2);
+      add('back_door', P(ch.back_door?.position), ['kitchen', 'ambient'], 0.7, 3);
+      add('kitchen_inside', V3(10.65, 0, -7.75), ['inside'], 1.0, 5);
+      add('hallway_end', V3(6.0, 0, -5.65), ['inside', 'ambient'], 0.9, 4);
+      add('living_corner', V3(4.8, 0, -8.25), ['inside'], 1.0, 5); // beside the floor lamp: half his face lit
+      add('behind_car', V3(9.8, -0.15, 6.75), ['morning', 'ambient'], 0.5, 2);
+      add('street', V3(2.6, -0.17, 9.6), ['morning', 'ambient'], 0.25, 2);
+      add('garden_west', V3(-0.4, -0.15, -6.0), ['ambient'], 0.6, 3);
+    }
+    add('porch', P(ch.porch?.position) ?? this.anchors.get('Visitor_Spot')?.pos.clone(), ['porch'], 1.0, 1);
+    const tv = this.point('TV_Screen');
+    if (tv) add('tv_reflection', tv, ['tv'], 1.0, 3, { reflection: true });
+    return spots;
+  }
+
   /** add helper empties the greybox defines but a GLB might not */
   private ensureNodes() {
     for (const name of ['Car_PassengerSeat']) {
@@ -240,13 +357,34 @@ export class HouseGame {
     };
     const glass = this.nodes.get('Glass');
     if (glass) addEmpty('Glass_Home', glass.getWorldPosition(new THREE.Vector3()));
+    // kitchen table top (package on day 4)
+    const m = this.game.level.manifest as any;
+    const kt = (m.colliders ?? []).find((c: any) => c.name === 'kitchen_table');
+    if (kt) addEmpty('Kitchen_Table_Top', new THREE.Vector3((kt.min[0] + kt.max[0]) / 2 + 0.15, kt.max[1], (kt.min[2] + kt.max[2]) / 2), 0.6);
+    else {
+      const t = this.nodes.get('KitchenTable');
+      if (t) {
+        const b = new THREE.Box3().setFromObject(t);
+        addEmpty('Kitchen_Table_Top', new THREE.Vector3((b.min.x + b.max.x) / 2, b.max.y, (b.min.z + b.max.z) / 2), 0.6);
+      }
+    }
+    // steering wheel interaction point (greybox has none)
+    const seat = this.anchors.get('Car_DriverSeat');
+    if (seat && !this.nodes.has('Car_SteeringWheel')) {
+      const f = new THREE.Vector3(-Math.sin(seat.yaw), 0, -Math.cos(seat.yaw));
+      addEmpty('Car_SteeringWheel', seat.pos.clone().addScaledVector(f, 0.45).add(new THREE.Vector3(0, -0.12, 0)));
+    }
   }
 
   private point(t: Target): THREE.Vector3 | null {
     if (typeof t === 'function') return t();
+    if (t === 'actor:man') {
+      const a = this.director?.actor;
+      return a && a.root.visible ? a.eyes(this.tmp) : null;
+    }
     if (t.startsWith('actor:')) {
       const a = this.actors[t.slice(6) as 'casual' | 'suit'];
-      return a ? a.eyes(this.tmp) : null;
+      return a && a.root.visible ? a.eyes(this.tmp) : null;
     }
     if (t === 'Stalker_Garden') {
       const a = this.anchors.get(t);
@@ -261,24 +399,35 @@ export class HouseGame {
 
   private pickVideo(i: number) {
     if (!this.tv.on || !this.tvMenu) return;
+    if (i >= this.tv.channels) {
+      // the remote half works
+      this.game.audio.click();
+      this.ui.say('…the button does nothing.', 2);
+      return;
+    }
     this.tv.setChannel(i);
     this.ui.showChoices(this.tv.titles, (k) => this.pickVideo(k), i);
     this.seq.emit('tvPicked');
   }
 
   private tvMenu = false;
+  private tvWasOn = true;
+  private tvMenuWas = false;
 
   private seatAt(name: string, yawRange: number, pitchRange: number, pitch = 0) {
     const a = this.anchors.get(name);
     if (!a) return console.warn('[house] missing anchor', name);
     const pos = a.eye ? a.pos.clone() : a.pos.clone().add(new THREE.Vector3(0, 1.15, 0));
-    this.game.controller.setAnchor({ position: pos, yaw: a.yaw, pitch, yawRange, pitchRange });
+    // sofa: when you turn round you kneel up and look over the backrest (no backrest band over the window)
+    const back = new THREE.Vector3(Math.sin(a.yaw), 0, Math.cos(a.yaw));
+    const turnLift = name === 'Sofa_Seat' ? back.multiplyScalar(0.32).add(new THREE.Vector3(0, 0.3, 0)) : undefined;
+    this.game.controller.setAnchor({ position: pos, yaw: a.yaw, pitch, yawRange, pitchRange, turnLift });
   }
 
   private walkAt(name: string) {
     const c = this.game.controller;
     c.setAnchor(null);
-    const a = this.anchors.get(name);
+    const a = this.anchors.get(name) ?? (name === 'Kitchen_Stand' ? this.anchors.get('Stand_Living') : undefined);
     if (!a) return console.warn('[house] missing anchor', name);
     const p = a.pos.clone();
     if (a.eye) p.y -= 1.62;
@@ -375,6 +524,46 @@ export class HouseGame {
     this.game.doors?.setOpen('FrontDoor', false, 10);
     this.game.doors?.setOpen('BackDoor', false, 10);
     if (this.peepholeOn) this.setPeephole(false);
+    this.director?.reset();
+    this.morningReset();
+    this.rain.set(false);
+    this.wet?.set(false);
+    this.game.audio.setRain(0);
+    this.game.audio.stopEngine();
+    this.tapStream?.set(false);
+    this.doorbellLoop = 0;
+    this.carFill.intensity = 0;
+    this.game.lamps.master = 1;
+    this.game.lamps.overrides.clear();
+    this.tv.reflection = false;
+    this.seq.ctx.vars = {};
+    const keys = this.nodes.get('Car_Keys');
+    if (keys) keys.visible = true;
+  }
+
+  /** glass back on the counter, shards swept up */
+  private morningReset() {
+    this.shards?.removeFromParent();
+    this.shards = null;
+    const glass = this.nodes.get('Glass');
+    const s = glass && this.initial.get(glass);
+    if (glass && s) {
+      glass.removeFromParent();
+      s.parent.add(glass);
+      glass.matrix.copy(s.matrix);
+      glass.matrix.decompose(glass.position, glass.quaternion, glass.scale);
+      glass.visible = true;
+    }
+  }
+
+  /** apply today's variant (days.ts) to systems */
+  private applyDay() {
+    const v = this.V;
+    this.tv.channels = v.videos;
+    this.director.setDay(v.day);
+    this.lighting.dayExposure = v.exposure;
+    this.lighting.dayLamp = v.lampScale;
+    this.debugUI?.refresh();
   }
 
   async runAction(a: Action, ctx: SeqContext): Promise<void> {
@@ -384,6 +573,110 @@ export class HouseGame {
       case 'reset':
         this.resetWorld();
         return;
+      case 'day':
+        this.applyDay();
+        return;
+      case 'morningReset':
+        this.morningReset();
+        return;
+      case 'director': {
+        const d = this.director;
+        if (a.ambient !== undefined) d.ambient = !!a.ambient;
+        if (a.release) d.release();
+        if (a.vanish) {
+          d.requestHide();
+          if (a.now) d.forceApply();
+        }
+        if (a.beat) {
+          d.beat(String(a.beat), { outfit: a.outfit as 'casual' | 'suit' | undefined, must: !!a.must });
+          if (a.now) d.forceApply();
+        }
+        this.debugUI?.refresh();
+        return;
+      }
+      case 'gesture': {
+        const man = this.director.actor;
+        if (a.kind === 'wave') man.wave(Number(a.seconds ?? 3));
+        else if (a.kind === 'nod') man.nod(Number(a.seconds ?? 1.6));
+        else if (a.kind === 'smile') man.setSmile(Number(a.amount ?? 1), !!a.teeth);
+        return;
+      }
+      case 'powerCut':
+        g.lamps.master = 0;
+        this.tvWasOn = this.tv.on;
+        this.tv.on = false;
+        this.tvMenuWas = this.tvMenu;
+        this.tvMenu = false;
+        this.ui.hideChoices();
+        g.audio.powerDown();
+        return;
+      case 'powerRestore': {
+        // stutter back on
+        for (const [t, v] of [[0, 0.6], [90, 0], [200, 1], [320, 0.2], [450, 1]] as const) setTimeout(() => (g.lamps.master = v), t);
+        setTimeout(() => {
+          this.tv.on = this.tvWasOn;
+          this.tvMenu = this.tvMenuWas;
+          if (this.tvMenu) this.ui.showChoices(this.tv.titles, (k) => this.pickVideo(k), this.tv.channel);
+        }, 500);
+        g.audio.powerUp();
+        return;
+      }
+      case 'tvSelfOn':
+        this.tv.on = true;
+        this.tv.setChannel(-1);
+        g.audio.tvOn(this.point('TV_Screen') ?? undefined);
+        return;
+      case 'lampFlicker':
+        this.flickers.push({ id: String(a.id), until: g.elapsed + Number(a.seconds ?? 1), vanish: !!a.vanish, done: false });
+        await this.waitGame(Number(a.seconds ?? 1) + 0.1);
+        return;
+      case 'tapStream':
+        this.tapStream?.set(!!a.on, !!a.brown);
+        return;
+      case 'shatter': {
+        const glass = this.nodes.get('Glass');
+        const feet = g.controller.position.clone();
+        const fwd = new THREE.Vector3(0, 0, -1).applyQuaternion(g.camera.quaternion).setY(0).normalize();
+        const c = feet.addScaledVector(fwd, 0.6);
+        c.y = Math.max(0, c.y);
+        this.hold(null);
+        if (glass) glass.visible = false;
+        this.shards = makeShards(c, this.seq.ctx.loop * 13 + 1);
+        g.scene.add(this.shards);
+        g.audio.shatter(c);
+        return;
+      }
+      case 'rain':
+        this.rain.set(!!a.on);
+        this.wet?.set(!!a.on);
+        if (!a.on) g.audio.setRain(0);
+        return;
+      case 'placePackage': {
+        const pkg = this.nodes.get('Package_Box');
+        if (!pkg) return;
+        pkg.visible = true;
+        this.place('Package_Box', a.at === 'kitchen' ? 'Kitchen_Table_Top' : 'Package_Spot');
+        return;
+      }
+      case 'hideKeys': {
+        const keys = this.nodes.get('Car_Keys');
+        if (keys) keys.visible = false;
+        return;
+      }
+      case 'doorbellLoop':
+        this.doorbellLoop = a.on ? 1 : 0;
+        return;
+      case 'carFill':
+        this.carFill.intensity = a.on ? 1.1 : 0;
+        return;
+      case 'crank': {
+        const tries = Number(ctx.vars.tries ?? 0) + 1;
+        ctx.vars.tries = tries;
+        const catches = tries >= this.V.carStartTries;
+        ctx.vars.engine = catches;
+        g.audio.crank(catches, this.point('Car_SteeringWheel') ?? undefined);
+        return;
+      }
       case 'say':
         this.ui.say(String(a.text), Number(a.seconds ?? 4));
         return;
@@ -391,7 +684,7 @@ export class HouseGame {
         this.ui.setObjective((a.text as string) ?? null);
         return;
       case 'wait':
-        await new Promise((r) => setTimeout(r, Number(a.seconds) * 1000));
+        await this.waitGame(Number(a.seconds));
         return;
       case 'lighting':
         this.lighting.apply(a.preset as LightingPreset);
@@ -527,6 +820,7 @@ export class HouseGame {
       }
       case 'door':
         g.doors?.setOpen(String(a.name), a.open as number | boolean, Number(a.speed ?? 0.9));
+        if (a.name === 'FrontDoor') ctx.vars.frontOpen = !!a.open;
         return;
       case 'hold':
         this.hold((a.item as string) ?? null);
@@ -545,8 +839,10 @@ export class HouseGame {
         g.input.enabled = true;
         return;
       case 'timer':
-        if (a.start) this.timer.start();
-        else {
+        if (a.start) {
+          this.timer.start();
+          this.timer.deadline -= Number(a.lessHours ?? 0) * 3600;
+        } else {
           this.timer.stop();
           this.ui.setTimer(null);
         }
@@ -569,39 +865,58 @@ export class HouseGame {
     }
   }
 
-  /** set up world state when jumping straight to a step (?step=…) */
-  private async debugPrepare(step: string) {
-    const night = ['intro', 'tv', 'feelWatched', 'stalkerSeen', 'stalkerGone', 'gone', 'gotGlass', 'water', 'doorbell', 'peephole', 'visitorLeaves', 'backDoor', 'silence'];
+  /**
+   * Debug / test: jump to any day + beat with the world set up for it.
+   * Used by ?day=&step= and the ?debug overlay.
+   */
+  async jump(day: number, step: string) {
+    if (!this.seq.has(step)) return;
     const r = (a: Action) => this.runAction(a, this.seq.ctx);
-    if (night.includes(step)) {
+    this.seq.ctx.loop = day;
+    this.resetWorld();
+    this.applyDay();
+    this.ui.fade(0, 0.2);
+    if (NIGHT_STEPS.includes(step)) {
       await r({ do: 'lighting', preset: 'night' });
       await r({ do: 'clock', h: 22, m: 55, running: true, scale: 1 });
-      if (['intro', 'tv', 'feelWatched', 'stalkerSeen', 'stalkerGone'].includes(step)) {
+      if (['intro', 'tv', 'feelWatched', 'nothing', 'stalkerSeen', 'stalkerGone'].includes(step)) {
         await r({ do: 'seat', node: 'Sofa_Seat', yawRange: 3.14, pitchRange: 0.7 });
-        await r({ do: 'tv', on: true, menu: ['intro', 'tv'].includes(step), channel: 2 });
-      } else if (['doorbell', 'peephole', 'visitorLeaves'].includes(step)) {
+        await r({ do: 'tv', on: true, menu: ['intro', 'tv'].includes(step), channel: Math.min(2, this.tv.channels - 1) });
+      } else if (['doorbell', 'peephole', 'visitorLeaves', 'backDoor', 'silence'].includes(step)) {
         this.walkAt('Spawn_Day');
         await r({ do: 'tv', on: true, channel: 1 });
+      } else if (['gotGlass', 'water'].includes(step)) {
+        this.walkAt('Kitchen_Stand');
+        await r({ do: 'tv', on: true, channel: 1 });
+        if (step === 'water') await r({ do: 'hold', item: 'Glass' });
       } else {
         await r({ do: 'walk', at: 'Stand_Living' });
         await r({ do: 'tv', on: true, channel: 1 });
       }
-      if (step === 'stalkerSeen') await r({ do: 'actor', who: 'casual', show: true, at: 'Stalker_Garden', look: true });
+      if (step === 'stalkerSeen') {
+        this.director.beat('garden', { outfit: 'casual', must: true });
+        this.director.forceApply();
+      }
     } else {
+      const v = this.V;
       await r({ do: 'lighting', preset: 'dawn' });
       await r({ do: 'clock', h: 7, m: 12, running: true, scale: 60 });
       await r({ do: 'tv', on: false });
-      await r({ do: 'show', target: 'Package_Box', visible: true });
-      await r({ do: 'place', item: 'Package_Box', at: 'Package_Spot' });
+      await r({ do: 'rain', on: v.rainMorning });
+      await r({ do: 'placePackage', at: v.packageAt });
       await r({ do: 'walk', at: 'Spawn_Day' });
-      if (step !== 'morning') await r({ do: 'door', name: 'FrontDoor', open: true, speed: 20 });
-      if (['inCar', 'openBox', 'timerRunning'].includes(step)) {
+      if (!['morning', 'frontLocked', 'backOut'].includes(step) && !v.frontDoorLocked) await r({ do: 'door', name: 'FrontDoor', open: true, speed: 20 });
+      if (['inCar', 'crank', 'crankFail', 'engineOn', 'openBox', 'timerRunning'].includes(step)) {
         await r({ do: 'show', target: 'Note', visible: false });
         await r({ do: 'place', item: 'Package_Box', at: 'Car_PassengerSeat' });
+        await r({ do: 'carFill', on: true });
         if (step !== 'inCar') await r({ do: 'seat', node: 'Car_DriverSeat', yawRange: 1.5, pitchRange: 0.8 });
       }
       if (step === 'carry') await r({ do: 'hold', item: 'Package_Box' });
     }
+    const force = new URLSearchParams(location.search).get('force');
+    if (force) this.director.forceNext = force === 'skip' ? { skip: true } : { spot: force };
+    void this.seq.goto(step);
   }
 
   private update(dt: number) {
@@ -610,7 +925,45 @@ export class HouseGame {
     this.tv.update(dt);
     this.actors.casual.update(dt);
     this.actors.suit.update(dt);
+    this.director.update(dt);
+    for (const w of this.waiters) if (g.elapsed >= w.until) w.resolve();
+    this.waiters = this.waiters.filter((w) => g.elapsed < w.until);
     this.seq.update(dt);
+    // rain
+    if (this.rain.sprite.visible) {
+      this.rain.update(g.camera);
+      g.audio.setRain(this.rain.isIndoors(g.camera.position) ? 0.3 : 1);
+    }
+    this.tapStream?.update(g.elapsed);
+    // the yard light rims him from behind (face in shadow, silhouette readable) wherever he stands outside
+    const man = this.director.actor;
+    if (this.yardLight && man.root.visible && this.lighting.current === 'night' && !this.rain.isIndoors(man.root.position)) {
+      const p = man.root.position;
+      const fromHouse = new THREE.Vector3(Math.sin(man.root.rotation.y), 0, Math.cos(man.root.rotation.y));
+      this.yardLight.position.copy(p).addScaledVector(fromHouse, -3.2).add(new THREE.Vector3(-1.2, 3.8, 0));
+      this.yardLight.target.position.copy(p).add(new THREE.Vector3(0, 1.2, 0));
+      this.yardLight.target.updateMatrixWorld();
+    }
+    // non-stop doorbell
+    if (this.doorbellLoop > 0) {
+      this.doorbellLoop -= dt;
+      if (this.doorbellLoop <= 0) {
+        g.audio.doorbell(this.point('FrontDoor') ?? undefined);
+        this.doorbellLoop = 1.15 + Math.random() * 0.5;
+      }
+    }
+    // scripted lamp flickers (he disappears in the dark moment)
+    for (const f of this.flickers) {
+      const left = f.until - g.elapsed;
+      g.lamps.overrides.set(f.id, left > 0 ? (Math.random() < 0.7 ? 0 : 0.4) : 1);
+      if (f.vanish && !f.done && left < 0.45) {
+        f.done = true;
+        this.director.requestHide();
+        this.director.forceApply();
+      }
+    }
+    this.flickers = this.flickers.filter((f) => f.until > g.elapsed - 0.1);
+    this.debugUI?.tick();
     this.timer.update();
     if (this.timer.active) {
       const rem = this.timer.remaining();
